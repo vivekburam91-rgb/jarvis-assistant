@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#07111f">
+<title>JARVIS</title>
+<style>
+:root{color-scheme:dark;--cyan:#5cecff;--muted:#9ab0c7}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 28%,#12324a 0,#07111f 42%,#030812 100%);font-family:system-ui,Arial;color:#eaf8ff;display:flex;justify-content:center}
+main{width:min(100%,520px);padding:28px 20px 34px;display:flex;flex-direction:column;align-items:center}
+.top{width:100%;display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:12px;letter-spacing:2px}
+.status{color:#75ffbd}
+h1{font-size:34px;letter-spacing:8px;margin:35px 0 4px;text-shadow:0 0 22px #5cecff80}
+.sub{font-size:11px;letter-spacing:3px;color:var(--muted)}
+.core{width:220px;height:220px;border:1px solid #5cecff88;border-radius:50%;margin:36px 0 22px;display:grid;place-items:center;position:relative;box-shadow:0 0 25px #1ac8ed35,inset 0 0 30px #1ac8ed20}
+.core:before,.core:after{content:"";position:absolute;border:1px solid #5cecff66;border-radius:50%;inset:13px}
+.core:after{inset:28px;border-style:dashed;animation:spin 22s linear infinite}
+.orb{width:118px;height:118px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#d9ffff,#35cce9 25%,#07517b 58%,#061629 75%);box-shadow:0 0 35px #38dfff99;animation:pulse 3s ease-in-out infinite}
+@keyframes spin{to{transform:rotate(360deg)}}@keyframes pulse{50%{transform:scale(1.06);box-shadow:0 0 55px #38dfff}}
+.greeting{font-size:17px;text-align:center;margin:8px 0;color:#e7fbff}
+#reply{min-height:42px;text-align:center;color:var(--muted);font-size:14px;line-height:1.5;margin:8px 0 22px}
+button{border:1px solid #5cecff88;background:#0d2a3c;color:#eafaff;border-radius:14px;padding:14px 18px;font-size:14px;font-weight:650}
+button:active{transform:scale(.98)}
+.mic{width:100%;background:linear-gradient(100deg,#0e7895,#124b72);border:1px solid #68edff;box-shadow:0 0 24px #26c9ed30;font-size:16px}
+.row{display:flex;gap:10px;width:100%;margin-top:12px}.row button{flex:1}
+.panel{width:100%;margin-top:25px;border:1px solid #24465c;background:#071827aa;border-radius:16px;padding:16px}
+.panel h2{font-size:12px;letter-spacing:2px;color:var(--cyan);margin:0 0 12px}
+.panel p{font-size:13px;color:var(--muted);line-height:1.55;margin:0}
+footer{font-size:11px;color:#6f899e;text-align:center;margin-top:20px}
+</style>
+</head>
+<body>
+<main>
+ <div class="top"><span>PERSONAL AI INTERFACE</span><span class="status">● ONLINE</span></div>
+ <h1>JARVIS</h1><div class="sub">YOUR PERSONAL ASSISTANT</div>
+ <div class="core"><div class="orb"></div></div>
+ <div class="greeting">Hello Sir, all systems online..</div>
+ <div id="reply" aria-live="polite">Tap the microphone and say “hello”, “time”, “date”, or “study mode”.</div>
+ <button class="mic" id="listen">🎙 START LISTENING</button>
+ <div class="row"><button id="speak">🔊 REPEAT GREETING</button><button id="clock">🕒 SHOW TIME</button></div>
+ <div class="panel"><h2>QUICK COMMANDS</h2><p>“Hello” · “What time is it?” · “What is the date?” · “Study mode” · “Stop speaking”</p></div>
+ <footer>Voice recognition depends on your browser and may require internet permission.</footer>
+</main>
+<script>
+const reply=document.getElementById('reply');
+function say(text){reply.textContent=text;if('speechSynthesis' in window){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.rate=1;u.pitch=1; speechSynthesis.speak(u)}}
+function command(raw){
+ const s=raw.toLowerCase();
+ if(s.includes('stop speaking')||s.includes('quiet')){speechSynthesis.cancel();reply.textContent='Voice stopped.';return}
+ if(s.includes('time')){say('The time is '+new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}));return}
+ if(s.includes('date')){say('Today is '+new Date().toLocaleDateString(undefined,{weekday:'long',year:'numeric',month:'long',day:'numeric'}));return}
+ if(s.includes('study')){say('Study mode activated. Put your phone aside, focus on one topic, and take a short break after your study session.');return}
+ if(s.includes('hello')||s.includes('hi')){say('Hello Sir. All systems online. How may I help you?');return}
+ say('I heard: '+raw+'. I can currently tell you the time and date, greet you, and start study mode.');
+}
+document.getElementById('speak').onclick=()=>say('Hello Sir, all systems online..');
+document.getElementById('clock').onclick=()=>say('The time is '+new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}));
+document.getElementById('listen').onclick=()=>{
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){say('Voice recognition is not supported in this browser. Try Chrome and allow microphone access.');return}
+ const rec=new SR();rec.lang='en-IN';rec.interimResults=false;rec.maxAlternatives=1;
+ reply.textContent='Listening… speak now.';
+ rec.onresult=e=>command(e.results[0][0].transcript);
+ rec.onerror=e=>{reply.textContent='Microphone issue: '+e.error+'. Check browser permission and try again.'};
+ rec.onend=()=>{document.getElementById('listen').textContent='🎙 START LISTENING'};
+ document.getElementById('listen').textContent='● LISTENING…';
+ try{rec.start()}catch(e){reply.textContent='Please wait a moment and try again.'}
+};
+</script>
+</body></html>
